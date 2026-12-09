@@ -1,14 +1,14 @@
-```groovy
 pipeline {
     agent any
 
+    // Jenkins configured tools
     tools {
         jdk 'JDK 25'
         maven 'Maven-3.10'
     }
 
     environment {
-        DOCKER_REPO = '2007deeksha/simple-calculator-jenkins'
+        DOCKER_REPO = '2006sahana/simple-calculator-jenkins'
     }
 
     stages {
@@ -29,12 +29,12 @@ pipeline {
 
         stage('Compilation & Automated Testing') {
             steps {
-                echo 'Compiling and running automated tests...'
+                echo 'Compiling and running JUnit tests...'
                 bat 'mvn clean package'
             }
             post {
                 always {
-                    echo 'Publishing Unit Test results to Jenkins Dashboard...'
+                    echo 'Publishing Unit Test results...'
                     junit '**/target/surefire-reports/*.xml'
                 }
             }
@@ -65,6 +65,7 @@ pipeline {
                 ]) {
                     bat '''
                         @echo off
+
                         echo Checking Jenkins credentials...
 
                         echo Docker Username: %DOCKER_USERNAME%
@@ -72,13 +73,14 @@ pipeline {
                         powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$env:DOCKER_PASSWORD | docker login --username $env:DOCKER_USERNAME --password-stdin; exit $LASTEXITCODE"
 
                         if errorlevel 1 (
-                            echo Jenkins Docker authentication failed!
+                            echo Docker authentication failed!
                             exit /b 1
                         )
 
-                        echo Jenkins Docker authentication successful!
+                        echo Docker authentication successful!
 
                         docker logout
+
                         exit /b 0
                     '''
                 }
@@ -96,6 +98,7 @@ pipeline {
                 ]) {
                     bat '''
                         @echo off
+
                         echo Logging in to Docker Hub...
 
                         powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$env:DOCKER_PASSWORD | docker login --username $env:DOCKER_USERNAME --password-stdin; exit $LASTEXITCODE"
@@ -103,19 +106,19 @@ pipeline {
                         if errorlevel 1 exit /b 1
 
                         echo Pushing build-number image...
+
                         docker push %DOCKER_REPO%:%BUILD_NUMBER%
 
                         if errorlevel 1 (
-                            echo Build-number image push failed!
                             docker logout
                             exit /b 1
                         )
 
                         echo Pushing latest image...
+
                         docker push %DOCKER_REPO%:latest
 
                         if errorlevel 1 (
-                            echo Latest image push failed!
                             docker logout
                             exit /b 1
                         )
@@ -123,6 +126,7 @@ pipeline {
                         echo Both images pushed successfully!
 
                         docker logout
+
                         exit /b 0
                     '''
                 }
@@ -132,11 +136,11 @@ pipeline {
 
     post {
         success {
-            echo 'Build and Docker Hub push completed successfully!'
+            echo 'Build, Testing and Docker Hub Push completed successfully!'
         }
+
         failure {
             echo 'Pipeline failed. Check Console Output.'
         }
     }
 }
-```
