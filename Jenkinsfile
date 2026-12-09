@@ -8,7 +8,7 @@ pipeline {
     }
 
     environment {
-        DOCKER_REPO = '2006sahana/simple-calculator-jenkins'
+        DOCKER_REPO = '2007deeksha/simple-calculator-jenkins'
     }
 
     stages {
